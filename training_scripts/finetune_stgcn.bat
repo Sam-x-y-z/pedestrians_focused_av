@@ -13,6 +13,6 @@ python gcn_train.py --model stgcn --data_dir ./gcn_per_pedestrian_augmented --ep
 
 echo Training complete!
 echo Evaluate with:
-echo   python gcn_eval.py --model stgcn --checkpoint work_dirs\gcn_training\stgcn\best_model.pth --data_dir ./gcn_per_pedestrian_augmented
+echo   python gcn_eval.py --model stgcn --checkpoint work_dirs\gcn_training\stgcn\best_model.pth --data_dir ./held_out_gcn_data
 
 pause

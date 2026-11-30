@@ -80,21 +80,29 @@ python gcn_train_all.py --epochs 50 --pretrained
 
 ## Evaluation
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7cab311114fea3b291111a3165409435204b4d41c30c66a3512cdfbe0bf62e39 -->
+
 ### Evaluate a Trained Model
+
+Pass a separate dataset of pedestrians that were excluded from training and validation.
 
 ```bash
 # Evaluate ST-GCN
-python gcn_eval.py --model stgcn \
+python gcn_training/gcn_eval.py --data_dir ./held_out_gcn_data --model stgcn \
     --checkpoint work_dirs/gcn_training/stgcn/best_model.pth
 
 # Evaluate CTR-GCN
-python gcn_eval.py --model ctrgcn \
+python gcn_training/gcn_eval.py --data_dir ./held_out_gcn_data --model ctrgcn \
     --checkpoint work_dirs/gcn_training/ctrgcn/best_model.pth
 
 # Evaluate TE-GCN
-python gcn_eval.py --model tegcn \
+python gcn_training/gcn_eval.py --data_dir ./held_out_gcn_data --model tegcn \
     --checkpoint work_dirs/gcn_training/tegcn/best_model.pth
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### Evaluation Output
 

@@ -33,4 +33,4 @@ python gcn_finetune.py \
 
 echo "✅ Fine-tuning complete!"
 echo "Evaluate with:"
-echo "  python gcn_eval.py --model stgcn --checkpoint work_dirs/gcn_finetuning/stgcn/best_finetuned_model.pth"
+echo "  python gcn_eval.py --model stgcn --checkpoint work_dirs/gcn_finetuning/stgcn/best_finetuned_model.pth --data_dir ./held_out_gcn_data"

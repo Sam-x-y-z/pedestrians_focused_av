@@ -14,6 +14,7 @@ from sklearn.metrics import confusion_matrix, classification_report, accuracy_sc
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from gcn_training.class_labels import resolve_num_classes
 from gcn_models.stgcn import EnhancedSTGCN
 from gcn_models.ctrgcn import EnhancedCTRGCN
 from gcn_models.ctrgcn_motion import EnhancedCTRGCN_Motion
@@ -67,20 +68,22 @@ def evaluate_model(model, dataloader, device, class_names=None):
     # Calculate metrics
     accuracy = accuracy_score(all_labels, all_preds)
     
-    # Confusion matrix
-    cm = confusion_matrix(all_labels, all_preds)
-    
-    # Classification report
+    num_classes = all_probs.shape[1]
+    class_ids = np.arange(num_classes)
     if class_names is None:
-        class_names = [f'Class {i}' for i in range(len(np.unique(all_labels)))]
-    
-    report = classification_report(all_labels, all_preds, 
-                                   target_names=class_names, 
-                                   output_dict=True)
-    
-    # Per-class accuracy
-    per_class_acc = cm.diagonal() / cm.sum(axis=1)
-    
+        class_names = [f"Class {i}" for i in class_ids]
+    elif len(class_names) != num_classes:
+        raise ValueError(f"Expected {num_classes} class names")
+    if (all_labels < 0).any() or (all_labels >= num_classes).any():
+        raise ValueError("Evaluation labels are outside the checkpoint's class range")
+
+    cm = confusion_matrix(all_labels, all_preds, labels=class_ids)
+    report = classification_report(all_labels, all_preds, labels=class_ids,
+                                   target_names=class_names, output_dict=True, zero_division=0)
+    support = cm.sum(axis=1)
+    per_class_acc = np.divide(cm.diagonal(), support, out=np.full(num_classes, np.nan),
+                              where=support != 0)
+
     return {
         'accuracy': accuracy,
         'predictions': all_preds,
@@ -104,14 +107,15 @@ def print_results(results):
     
     print("\nPer-Class Accuracy:")
     for i, (name, acc) in enumerate(zip(results['class_names'], results['per_class_accuracy'])):
-        print(f"  {name}: {acc*100:.2f}%")
+        print(f"  {name}: {acc*100:.2f}%" if not np.isnan(acc) else f"  {name}: no examples")
     
     print("\nConfusion Matrix:")
     print(results['confusion_matrix'])
     
     print("\nClassification Report:")
     print(classification_report(results['labels'], results['predictions'],
-                               target_names=results['class_names']))
+                               labels=np.arange(len(results['class_names'])),
+                               target_names=results['class_names'], zero_division=0))
     
     # Class distribution
     unique, counts = np.unique(results['labels'], return_counts=True)
@@ -124,8 +128,8 @@ def print_results(results):
 # -----------------------------
 def main():
     parser = argparse.ArgumentParser(description="Evaluate GCN models")
-    parser.add_argument("--data_dir", type=str, default="./gcn_per_pedestrian",
-                        help="Directory containing data.npy and labels.npy")
+    parser.add_argument("--data_dir", type=str, required=True,
+                        help="Held-out dataset directory containing data.npy and labels.npy")
     model_choices = ["stgcn", "ctrgcn", "ctrgcn_motion", "tegcn"]
     if HAS_SHT:
         model_choices.append("sht")
@@ -135,7 +139,7 @@ def main():
     parser.add_argument("--checkpoint", type=str, required=True,
                         help="Path to model checkpoint")
     parser.add_argument("--num_classes", type=int, default=None,
-                        help="Number of behavior classes (auto-detected from data if not set)")
+                        help="Expected number of behavior classes (defaults to checkpoint width)")
     parser.add_argument("--batch_size", type=int, default=32,
                         help="Batch size")
     parser.add_argument("--device", type=str, default=None,
@@ -149,8 +153,6 @@ def main():
         'Walking', 'Running', 'Crossing', 'Waiting_To_Cross', 'Idle',
         'Waving', 'Waving_Walking', 'Texting', 'Calling', 'Talking'
     ]
-    if args.class_names is None:
-        args.class_names = DEFAULT_CLASS_NAMES
     
     # Device
     device = args.device if args.device else ("cuda" if torch.cuda.is_available() else "cpu")
@@ -165,11 +167,16 @@ def main():
     dataset = GCNPedestrianDataset(data_path, labels_path)
     print(f"Total samples: {len(dataset)}")
 
-    # Trim class names to num_classes (or auto-detect from data)
-    all_labels_eval = [dataset[i][1] for i in range(len(dataset))]
-    num_classes_from_data = int(np.max(all_labels_eval)) + 1
-    num_classes = args.num_classes if args.num_classes is not None else num_classes_from_data
-    args.class_names = args.class_names[:num_classes] if len(args.class_names) > num_classes else args.class_names
+    checkpoint = torch.load(args.checkpoint, map_location="cpu")
+    state = checkpoint["model_state_dict"]
+    head_key = {"ctrgcn_motion": "spatial.fc.weight", "sht": "base_model.fc.weight"}.get(
+        args.model, "fc.weight")
+    num_classes = state[head_key].shape[0]
+    resolve_num_classes(dataset.labels, num_classes)
+    if args.num_classes is not None and args.num_classes != num_classes:
+        parser.error(f"--num_classes must match the checkpoint ({num_classes})")
+    if args.class_names is None and num_classes <= len(DEFAULT_CLASS_NAMES):
+        args.class_names = DEFAULT_CLASS_NAMES[:num_classes]
 
     # Data loader
     dataloader = DataLoader(dataset, batch_size=args.batch_size, 
@@ -217,8 +224,7 @@ def main():
     
     # Load checkpoint
     print(f"Loading checkpoint from {args.checkpoint}...")
-    checkpoint = torch.load(args.checkpoint, map_location=device)
-    model.load_state_dict(checkpoint['model_state_dict'])
+    model.load_state_dict(state)
     print(f"Loaded checkpoint from epoch {checkpoint.get('epoch', 'unknown')}")
     if 'val_acc' in checkpoint:
         print(f"Checkpoint validation accuracy: {checkpoint['val_acc']:.2f}%")

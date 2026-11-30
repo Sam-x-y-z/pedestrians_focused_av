@@ -57,9 +57,9 @@ def main():
     print("Training Complete!")
     print("=" * 80)
     print("\nTo evaluate models, run:")
-    print("  python gcn_training/gcn_eval.py --model stgcn --checkpoint work_dirs/gcn_training/stgcn/best_model.pth")
-    print("  python gcn_training/gcn_eval.py --model ctrgcn --checkpoint work_dirs/gcn_training/ctrgcn/best_model.pth")
-    print("  python gcn_training/gcn_eval.py --model tegcn --checkpoint work_dirs/gcn_training/tegcn/best_model.pth")
+    print("  python gcn_training/gcn_eval.py --data_dir ./held_out_gcn_data --model stgcn --checkpoint work_dirs/gcn_training/stgcn/best_model.pth")
+    print("  python gcn_training/gcn_eval.py --data_dir ./held_out_gcn_data --model ctrgcn --checkpoint work_dirs/gcn_training/ctrgcn/best_model.pth")
+    print("  python gcn_training/gcn_eval.py --data_dir ./held_out_gcn_data --model tegcn --checkpoint work_dirs/gcn_training/tegcn/best_model.pth")
 
 if __name__ == '__main__':
     main()
