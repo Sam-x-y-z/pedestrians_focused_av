@@ -27,6 +27,6 @@ python gcn_finetune.py --model ctrgcn_motion --pretrained_path "%PRETRAINED_PATH
 
 echo Fine-tuning complete!
 echo Evaluate with:
-echo   python gcn_eval.py --model ctrgcn_motion --checkpoint work_dirs\gcn_finetuning\ctrgcn_motion\best_finetuned_model.pth
+echo   python gcn_eval.py --model ctrgcn_motion --checkpoint work_dirs\gcn_finetuning\ctrgcn_motion\best_finetuned_model.pth --data_dir ./held_out_gcn_data
 
 pause
