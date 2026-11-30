@@ -26,13 +26,14 @@ def main():
     print("Training All GCN Models")
     print("=" * 80)
     
+    failures = []
     for model in models:
         print(f"\n{'='*80}")
         print(f"Training {model.upper()}")
         print(f"{'='*80}\n")
         
         cmd = [
-            sys.executable, 'gcn_train.py',
+            sys.executable, str(Path(__file__).with_name('gcn_train.py')),
             '--model', model,
             '--data_dir', args.data_dir,
             '--epochs', str(args.epochs),
@@ -47,15 +48,18 @@ def main():
             subprocess.run(cmd, check=True)
         except subprocess.CalledProcessError as e:
             print(f"Error training {model}: {e}")
-            continue
+            failures.append(model)
     
+    if failures:
+        parser.exit(1, f"Training failed for: {', '.join(failures)}\n")
+
     print("\n" + "=" * 80)
     print("Training Complete!")
     print("=" * 80)
     print("\nTo evaluate models, run:")
-    print("  python gcn_eval.py --model stgcn --checkpoint work_dirs/gcn_training/stgcn/best_model.pth")
-    print("  python gcn_eval.py --model ctrgcn --checkpoint work_dirs/gcn_training/ctrgcn/best_model.pth")
-    print("  python gcn_eval.py --model tegcn --checkpoint work_dirs/gcn_training/tegcn/best_model.pth")
+    print("  python gcn_training/gcn_eval.py --model stgcn --checkpoint work_dirs/gcn_training/stgcn/best_model.pth")
+    print("  python gcn_training/gcn_eval.py --model ctrgcn --checkpoint work_dirs/gcn_training/ctrgcn/best_model.pth")
+    print("  python gcn_training/gcn_eval.py --model tegcn --checkpoint work_dirs/gcn_training/tegcn/best_model.pth")
 
 if __name__ == '__main__':
     main()
