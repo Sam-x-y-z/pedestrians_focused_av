@@ -398,7 +398,7 @@ def generate_synthetic_waiting_data(base_data, num_samples=1000):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
         return None, None
-    selected = np.random.choice(walking_indices, size=min(num_samples, len(walking_indices)), replace=True)
+    selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     for idx in selected:
         sample = base_data['data'][idx].copy()
@@ -414,7 +414,7 @@ def generate_synthetic_waving_data(base_data, num_samples=500):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
         return None, None
-    selected = np.random.choice(walking_indices, size=min(num_samples, len(walking_indices)), replace=True)
+    selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     t = np.linspace(0, 4 * np.pi, 30)
     wave = 0.08 * np.sin(t) + 0.04 * np.sin(2 * t)
@@ -435,7 +435,7 @@ def generate_synthetic_waving_walking_data(base_data, num_samples=500):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
         return None, None
-    selected = np.random.choice(walking_indices, size=min(num_samples, len(walking_indices)), replace=True)
+    selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     t = np.linspace(0, 4 * np.pi, 30)
     wave = 0.06 * np.sin(t)
@@ -454,7 +454,7 @@ def generate_synthetic_texting_data(base_data, num_samples=500):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
         return None, None
-    selected = np.random.choice(walking_indices, size=min(num_samples, len(walking_indices)), replace=True)
+    selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     for idx in selected:
         sample = base_data['data'][idx].copy()
@@ -474,7 +474,7 @@ def generate_synthetic_calling_data(base_data, num_samples=500):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
         return None, None
-    selected = np.random.choice(walking_indices, size=min(num_samples, len(walking_indices)), replace=True)
+    selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     for idx in selected:
         sample = base_data['data'][idx].copy()
@@ -491,7 +491,7 @@ def generate_synthetic_talking_data(base_data, num_samples=500):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
         return None, None
-    selected = np.random.choice(walking_indices, size=min(num_samples, len(walking_indices)), replace=True)
+    selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     for idx in selected:
         sample = base_data['data'][idx].copy()
