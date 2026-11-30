@@ -1,4 +1,4 @@
-"""Reduced COCO skeleton graph used by the GCN models."""
+"""COCO-17 and legacy 12-joint skeleton graphs."""
 from typing import List, Tuple
 import numpy as np
 
@@ -40,17 +40,27 @@ def neighbor_links() -> List[Tuple[int, int]]:
     return edges
 
 
-def adjacency_matrix(normalize: bool = True) -> np.ndarray:
+COCO17_EDGES = (
+    (0, 1), (0, 2), (1, 3), (2, 4), (3, 5), (4, 6),
+    (5, 6), (5, 7), (7, 9), (6, 8), (8, 10), (5, 11), (6, 12),
+    (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),
+)
+
+
+def adjacency_matrix(normalize: bool = True, *, num_joints: int = 12) -> np.ndarray:
     """Return adjacency matrix A of shape (V,V).
 
     If normalize True, perform symmetric normalization D^-1/2 A D^-1/2.
     """
-    V = get_num_node()
-    A = np.zeros((V, V), dtype=np.float32)
-    for i, j in self_links():
-        A[i, j] = 1.0
-    for i, j in neighbor_links():
-        A[i, j] = 1.0
+    if num_joints == 17:
+        edges = COCO17_EDGES
+    elif num_joints == 12:
+        edges = neighbor_links()
+    else:
+        raise ValueError(f"No default skeleton for {num_joints} joints; provide A_norm")
+    A = np.eye(num_joints, dtype=np.float32)
+    for i, j in edges:
+        A[i, j] = A[j, i] = 1.0
 
     if not normalize:
         return A
@@ -65,3 +75,16 @@ def adjacency_matrix(normalize: bool = True) -> np.ndarray:
 __all__ = [
     'body_parts', 'bones_idx', 'get_num_node', 'self_links', 'neighbor_links', 'adjacency_matrix'
 ]
+
+
+def resolve_graph(num_joints, A_norm):
+    if A_norm is None:
+        num_joints = get_num_node() if num_joints is None else num_joints
+        return num_joints, adjacency_matrix(num_joints=num_joints)
+
+    A = np.asarray(A_norm)
+    if num_joints is None and A.ndim == 2:
+        num_joints = A.shape[0]
+    if A.ndim != 2 or A.shape != (num_joints, num_joints):
+        raise ValueError(f"A_norm shape {A.shape} does not match {num_joints} joints")
+    return num_joints, A

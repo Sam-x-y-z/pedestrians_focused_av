@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from gcn_models.skeleton_graph import adjacency_matrix, get_num_node
+from gcn_models.skeleton_graph import resolve_graph
 from gcn_models.ctrgcn import EnhancedCTRGCN  # use our enhanced version
 
 # --------------------------
@@ -11,9 +11,7 @@ class EnhancedCTRGCN_Motion(nn.Module):
     def __init__(self, in_channels=2, num_joints=None, num_classes=10,
                  A_norm=None, pretrained_spatial=None, pretrained_motion=None):
         super().__init__()
-        if num_joints is None:
-            num_joints = get_num_node()
-        A = A_norm if A_norm is not None else adjacency_matrix()
+        num_joints, A = resolve_graph(num_joints, A_norm)
 
         # Spatial branch
         self.spatial = EnhancedCTRGCN(in_channels=in_channels, num_joints=num_joints,

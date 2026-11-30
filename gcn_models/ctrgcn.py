@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
-from gcn_models.skeleton_graph import adjacency_matrix, get_num_node
+from gcn_models.skeleton_graph import resolve_graph
 
 # --------------------------
 # CTR Graph Convolution Layer
@@ -72,9 +72,7 @@ class TemporalSmoother(nn.Module):
 class EnhancedCTRGCN(nn.Module):
     def __init__(self, in_channels=2, num_joints=None, num_classes=10, A_norm=None, pretrained_path=None):
         super().__init__()
-        if num_joints is None:
-            num_joints = get_num_node()
-        A = A_norm if A_norm is not None else adjacency_matrix()
+        num_joints, A = resolve_graph(num_joints, A_norm)
 
         self.data_bn = nn.BatchNorm1d(in_channels * num_joints)
 
