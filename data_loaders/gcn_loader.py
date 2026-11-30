@@ -61,6 +61,7 @@ print(f"Processing {len(dataset)} frames...")
 # -----------------------------
 X_list = []
 y_list = []
+group_list = []
 
 for start_idx in tqdm(range(0, len(dataset) - SEQ_LENGTH + 1)):
     # Gather all pedestrians present in the first frame of the sequence
@@ -87,6 +88,7 @@ for start_idx in tqdm(range(0, len(dataset) - SEQ_LENGTH + 1)):
             seq_data[:, t, :] = ped_t.get_camera_relative_positions(camera=CAMERA).T
 
         if valid_sequence:
+            group_list.append(f"{Path(SESSION_PATH).resolve().name}:{ped.id}")
             X_list.append(seq_data)
             y_list.append(list(BehaviorState).index(ped.behavior))
 
@@ -100,6 +102,7 @@ if X_list:
     # Save
     np.save(OUTPUT_DIR / "data.npy", X)
     np.save(OUTPUT_DIR / "labels.npy", y)
+    np.save(OUTPUT_DIR / "groups.npy", np.asarray(group_list, dtype=str))
 
     print(f"\nSaved {len(X)} pedestrian sequences to {OUTPUT_DIR}")
     print(f"Data shape: {X.shape}, Labels shape: {y.shape}")
