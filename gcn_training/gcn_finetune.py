@@ -45,8 +45,13 @@ class GCNPedestrianDataset(Dataset):
 # -----------------------------
 # Training function
 # -----------------------------
-def train_epoch(model, dataloader, criterion, optimizer, device, epoch):
-    model.train()
+def train_epoch(model, dataloader, criterion, optimizer, device, epoch, classifier_only=False):
+    if classifier_only:
+        model.eval()
+        for classifier in classifiers(model):
+            classifier.train()
+    else:
+        model.train()
     total_loss = 0.0
     correct = 0
     total = 0
@@ -107,6 +112,14 @@ def validate(model, dataloader, criterion, device, epoch):
 # -----------------------------
 # Main fine-tuning function
 # -----------------------------
+def classifiers(model):
+    if isinstance(model, EnhancedCTRGCN_Motion):
+        return (model.spatial.fc, model.motion_branch.fc)
+    if HAS_SHT and isinstance(model, SHT_Hyperformer):
+        return (model.base_model.fc,)
+    return (model.fc,)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Fine-tune GCN models on augmented data")
     parser.add_argument("--pretrained_path", type=str, required=True,
@@ -248,14 +261,13 @@ def main():
         model.load_state_dict(model_dict, strict=False)
         print(f"  Loaded {len(pretrained_dict)}/{len(state_dict)} layers")
     
-    # Freeze backbone if requested
+    classifier_params = [param for head in classifiers(model) for param in head.parameters()]
+    classifier_ids = {id(param) for param in classifier_params}
+    backbone_params = [param for param in model.parameters() if id(param) not in classifier_ids]
     if args.freeze_backbone:
-        print("Freezing backbone layers...")
-        for name, param in model.named_parameters():
-            if 'fc' not in name:  # Keep classifier trainable
-                param.requires_grad = False
-        print("Only classifier will be trained")
-    
+        for param in backbone_params:
+            param.requires_grad_(False)
+
     # Calculate class weights
     class_counts = np.bincount(all_labels, minlength=num_classes)
     total_samples = len(all_labels)
@@ -275,15 +287,6 @@ def main():
             lr=args.lr, weight_decay=0.0001
         )
     else:
-        # Separate learning rates for backbone and classifier
-        backbone_params = []
-        classifier_params = []
-        for name, param in model.named_parameters():
-            if 'fc' in name:
-                classifier_params.append(param)
-            else:
-                backbone_params.append(param)
-        
         optimizer = optim.Adam([
             {'params': backbone_params, 'lr': args.lr * 0.1},  # Lower LR for backbone
             {'params': classifier_params, 'lr': args.lr}        # Higher LR for classifier
@@ -310,7 +313,7 @@ def main():
     print("=" * 80)
     
     for epoch in range(1, args.epochs + 1):
-        train_loss, train_acc = train_epoch(model, train_loader, criterion, optimizer, device, epoch)
+        train_loss, train_acc = train_epoch(model, train_loader, criterion, optimizer, device, epoch, classifier_only=args.freeze_backbone)
         val_loss, val_acc = validate(model, val_loader, criterion, device, epoch)
         scheduler.step()
         current_lr = optimizer.param_groups[0]['lr']
