@@ -22,11 +22,11 @@ class TaylorGraphConv(nn.Module):
     def forward(self, x):
         N, C, T, V = x.shape
         A = self.A.to(x.device)
-        x_t = x
-        x_t = x_t + self.alpha * torch.matmul(x_t.permute(0, 2, 1, 3).reshape(N*T, C, V), A.T).reshape(N, T, C, V).permute(0, 2, 1, 3)
-        x_t = x_t + self.beta * torch.matmul(x_t.permute(0, 2, 1, 3).reshape(N*T, C, V), torch.matmul(A, A).T).reshape(N, T, C, V).permute(0, 2, 1, 3)
-        x_t = self.fc(x_t)
-        return x_t
+        frames = x.permute(0, 2, 1, 3).reshape(N * T, C, V)
+        first_order = frames @ A.T
+        second_order = first_order @ A.T
+        result = frames + self.alpha * first_order + self.beta * second_order
+        return self.fc(result.reshape(N, T, C, V).permute(0, 2, 1, 3))
 
 # --------------------------
 # TE-GCN Block with TCN + Residual
