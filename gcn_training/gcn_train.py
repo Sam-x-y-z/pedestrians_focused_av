@@ -16,6 +16,7 @@ from datetime import datetime
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from gcn_training.class_labels import resolve_num_classes
 from gcn_models.stgcn import EnhancedSTGCN
 from gcn_models.ctrgcn import EnhancedCTRGCN
 from gcn_models.ctrgcn_motion import EnhancedCTRGCN_Motion
@@ -38,7 +39,7 @@ class GCNPedestrianDataset(Dataset):
         return len(self.data)
     
     def __getitem__(self, idx):
-        return torch.from_numpy(self.data[idx]).float(), self.labels[idx]
+        return torch.from_numpy(self.data[idx]).float(), int(self.labels[idx])
 
 # -----------------------------
 # Training function
@@ -168,15 +169,10 @@ def main():
     dataset = GCNPedestrianDataset(data_path, labels_path)
     print(f"Total samples: {len(dataset)}")
 
-    # Auto-detect num_classes from data if not set (supports 5 or 10 class datasets)
-    all_labels = [dataset[i][1] for i in range(len(dataset))]
-    num_classes_from_data = int(np.max(all_labels)) + 1
-    num_classes = args.num_classes if args.num_classes is not None else num_classes_from_data
-    if args.num_classes is not None and args.num_classes != num_classes_from_data:
-        print(f"Warning: --num_classes {args.num_classes} != classes in data ({num_classes_from_data}); using {args.num_classes}")
-    else:
-        print(f"Number of classes (from data): {num_classes}")
-    
+    all_labels = dataset.labels
+    num_classes = resolve_num_classes(all_labels, args.num_classes)
+    print(f"Number of classes: {num_classes}")
+
     # Split dataset
     train_size = int(args.train_split * len(dataset))
     val_size = len(dataset) - train_size
@@ -245,8 +241,7 @@ def main():
     print(f"Model parameters: {sum(p.numel() for p in model.parameters()):,}")
     
     # Calculate class weights for imbalanced datasets
-    all_labels = [dataset[i][1] for i in range(len(dataset))]
-    class_counts = np.bincount(all_labels)
+    class_counts = np.bincount(all_labels, minlength=num_classes)
     total_samples = len(all_labels)
     class_weights = total_samples / (len(class_counts) * class_counts + 1e-6)  # Add small epsilon to avoid division by zero
     class_weights = torch.FloatTensor(class_weights).to(device)
