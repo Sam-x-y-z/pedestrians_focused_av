@@ -11,16 +11,16 @@ import argparse
 from pathlib import Path
 from collections import defaultdict
 
-# Add current directory to path (models are in ./models/)
-sys.path.insert(0, str(Path(__file__).parent))
+# Make the repository package importable when running this file directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from models.stgcn import EnhancedSTGCN
-from models.ctrgcn import EnhancedCTRGCN
-from models.ctrgcn_motion import EnhancedCTRGCN_Motion
-from models.tegcn import TE_GCN
+from gcn_models.stgcn import EnhancedSTGCN
+from gcn_models.ctrgcn import EnhancedCTRGCN
+from gcn_models.ctrgcn_motion import EnhancedCTRGCN_Motion
+from gcn_models.tegcn import TE_GCN
 try:
-    from models.sht import SHT_Hyperformer
-    HAS_SHT = True
+    from gcn_models.sht import HAS_HYPERFORMER, SHT_Hyperformer
+    HAS_SHT = HAS_HYPERFORMER
 except ImportError:
     HAS_SHT = False
 

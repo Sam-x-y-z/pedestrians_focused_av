@@ -14,15 +14,15 @@ from tqdm import tqdm
 import sys
 from datetime import datetime
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from models.stgcn import EnhancedSTGCN
-from models.ctrgcn import EnhancedCTRGCN
-from models.ctrgcn_motion import EnhancedCTRGCN_Motion
-from models.tegcn import TE_GCN
+from gcn_models.stgcn import EnhancedSTGCN
+from gcn_models.ctrgcn import EnhancedCTRGCN
+from gcn_models.ctrgcn_motion import EnhancedCTRGCN_Motion
+from gcn_models.tegcn import TE_GCN
 try:
-    from models.sht import SHT_Hyperformer
-    HAS_SHT = True
+    from gcn_models.sht import HAS_HYPERFORMER, SHT_Hyperformer
+    HAS_SHT = HAS_HYPERFORMER
 except ImportError:
     HAS_SHT = False
 
