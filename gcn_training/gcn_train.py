@@ -5,7 +5,7 @@ Train GCN models on pedestrian behavior recognition.
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import Dataset, DataLoader, random_split
+from torch.utils.data import Dataset, DataLoader
 import numpy as np
 import argparse
 import csv
@@ -16,6 +16,7 @@ from datetime import datetime
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from gcn_training.dataset_split import split_dataset
 from gcn_training.class_labels import resolve_num_classes
 from gcn_models.stgcn import EnhancedSTGCN
 from gcn_models.ctrgcn import EnhancedCTRGCN
@@ -173,12 +174,9 @@ def main():
     num_classes = resolve_num_classes(all_labels, args.num_classes)
     print(f"Number of classes: {num_classes}")
 
-    # Split dataset
-    train_size = int(args.train_split * len(dataset))
-    val_size = len(dataset) - train_size
-    train_dataset, val_dataset = random_split(dataset, [train_size, val_size])
-    print(f"Train samples: {train_size}, Val samples: {val_size}")
-    
+    train_dataset, val_dataset, split = split_dataset(dataset, data_dir, args.train_split)
+    print(f"Train samples: {len(train_dataset)}, Val samples: {len(val_dataset)}")
+
     # Data loaders
     train_loader = DataLoader(train_dataset, batch_size=args.batch_size, 
                               shuffle=True, num_workers=2, pin_memory=True)
@@ -241,9 +239,10 @@ def main():
     print(f"Model parameters: {sum(p.numel() for p in model.parameters()):,}")
     
     # Calculate class weights for imbalanced datasets
+    all_labels = dataset.labels[train_dataset.indices]
     class_counts = np.bincount(all_labels, minlength=num_classes)
     total_samples = len(all_labels)
-    class_weights = total_samples / (len(class_counts) * class_counts + 1e-6)  # Add small epsilon to avoid division by zero
+    class_weights = total_samples / (len(class_counts) * np.maximum(class_counts, 1))  # Add small epsilon to avoid division by zero
     class_weights = torch.FloatTensor(class_weights).to(device)
     
     print(f"\nClass distribution: {dict(zip(range(len(class_counts)), class_counts))}")
@@ -304,6 +303,7 @@ def main():
             torch.save({
                 'epoch': epoch,
                 'model_state_dict': model.state_dict(),
+                'pedestrian_split': split,
                 'optimizer_state_dict': optimizer.state_dict(),
                 'val_acc': val_acc,
                 'history': history
@@ -315,6 +315,7 @@ def main():
             torch.save({
                 'epoch': epoch,
                 'model_state_dict': model.state_dict(),
+                'pedestrian_split': split,
                 'optimizer_state_dict': optimizer.state_dict(),
                 'val_acc': val_acc,
                 'history': history
@@ -326,6 +327,7 @@ def main():
     torch.save({
         'epoch': args.epochs,
         'model_state_dict': model.state_dict(),
+        'pedestrian_split': split,
         'optimizer_state_dict': optimizer.state_dict(),
         'val_acc': val_acc,
         'history': history

@@ -25,9 +25,17 @@ The models predict 5 behavior classes:
 4. **Waiting_To_Cross** (3)
 5. **Idle** (4)
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0a02daaf1df8ae9a64b0615e81b8c7b49b695314e6a0b223acaac530a0c4cf56 -->
+
 ## Training
 
+Regenerate CARLA data to add `groups.npy`, which identifies the pedestrian for each clip. Use at least two pedestrians. Training keeps each pedestrian's windows together and stores the split in its checkpoints. Regenerate augmented data and retrain older base checkpoints before fine-tuning. Fine-tuning reuses the saved split and validates only on the original clips from validation pedestrians.
+
 ### Train a Single Model
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ```bash
 # Train ST-GCN

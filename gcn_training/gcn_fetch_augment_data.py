@@ -394,10 +394,10 @@ def load_ucf101_skeleton_data(path, max_samples_per_behavior=None, target_frames
 # -----------------------------
 # Synthetic generators (10 classes)
 # -----------------------------
-def generate_synthetic_waiting_data(base_data, num_samples=1000):
+def generate_synthetic_waiting_data(base_data, num_samples=1000, *, return_sources=False):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
-        return None, None
+        return (None, None, None) if return_sources else (None, None)
     selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     for idx in selected:
@@ -407,13 +407,14 @@ def generate_synthetic_waiting_data(base_data, num_samples=1000):
         noise = np.random.normal(0, 0.02 * np.std(sample), sample.shape)
         out_data.append(0.85 * base_tiled + 0.15 * (sample + noise))
         out_labels.append(3)
-    return np.array(out_data), np.array(out_labels)
+    result = np.array(out_data), np.array(out_labels)
+    return (*result, selected) if return_sources else result
 
 
-def generate_synthetic_waving_data(base_data, num_samples=500):
+def generate_synthetic_waving_data(base_data, num_samples=500, *, return_sources=False):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
-        return None, None
+        return (None, None, None) if return_sources else (None, None)
     selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     t = np.linspace(0, 4 * np.pi, 30)
@@ -428,13 +429,14 @@ def generate_synthetic_waving_data(base_data, num_samples=500):
             sample[c, :, 10] += wave * 0.7 + np.random.normal(0, 0.01, T)
         out_data.append(sample)
         out_labels.append(5)
-    return np.array(out_data), np.array(out_labels)
+    result = np.array(out_data), np.array(out_labels)
+    return (*result, selected) if return_sources else result
 
 
-def generate_synthetic_waving_walking_data(base_data, num_samples=500):
+def generate_synthetic_waving_walking_data(base_data, num_samples=500, *, return_sources=False):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
-        return None, None
+        return (None, None, None) if return_sources else (None, None)
     selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     t = np.linspace(0, 4 * np.pi, 30)
@@ -447,13 +449,14 @@ def generate_synthetic_waving_walking_data(base_data, num_samples=500):
             sample[c, :, 10] += wave * 0.8 + np.random.normal(0, 0.008, T)
         out_data.append(sample)
         out_labels.append(6)
-    return np.array(out_data), np.array(out_labels)
+    result = np.array(out_data), np.array(out_labels)
+    return (*result, selected) if return_sources else result
 
 
-def generate_synthetic_texting_data(base_data, num_samples=500):
+def generate_synthetic_texting_data(base_data, num_samples=500, *, return_sources=False):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
-        return None, None
+        return (None, None, None) if return_sources else (None, None)
     selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     for idx in selected:
@@ -467,13 +470,14 @@ def generate_synthetic_texting_data(base_data, num_samples=500):
         sample += np.random.normal(0, 0.015 * np.std(sample), sample.shape)
         out_data.append(sample)
         out_labels.append(7)
-    return np.array(out_data), np.array(out_labels)
+    result = np.array(out_data), np.array(out_labels)
+    return (*result, selected) if return_sources else result
 
 
-def generate_synthetic_calling_data(base_data, num_samples=500):
+def generate_synthetic_calling_data(base_data, num_samples=500, *, return_sources=False):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
-        return None, None
+        return (None, None, None) if return_sources else (None, None)
     selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     for idx in selected:
@@ -484,13 +488,14 @@ def generate_synthetic_calling_data(base_data, num_samples=500):
         sample += np.random.normal(0, 0.02 * np.std(sample), sample.shape)
         out_data.append(sample)
         out_labels.append(8)
-    return np.array(out_data), np.array(out_labels)
+    result = np.array(out_data), np.array(out_labels)
+    return (*result, selected) if return_sources else result
 
 
-def generate_synthetic_talking_data(base_data, num_samples=500):
+def generate_synthetic_talking_data(base_data, num_samples=500, *, return_sources=False):
     walking_indices = np.where(base_data['labels'] == 0)[0]
     if len(walking_indices) == 0:
-        return None, None
+        return (None, None, None) if return_sources else (None, None)
     selected = np.random.choice(walking_indices, size=num_samples, replace=True)
     out_data, out_labels = [], []
     for idx in selected:
@@ -500,7 +505,8 @@ def generate_synthetic_talking_data(base_data, num_samples=500):
         sample += np.random.normal(0, 0.03 * np.std(sample), sample.shape)
         out_data.append(sample)
         out_labels.append(9)
-    return np.array(out_data), np.array(out_labels)
+    result = np.array(out_data), np.array(out_labels)
+    return (*result, selected) if return_sources else result
 
 
 # -----------------------------
@@ -525,10 +531,20 @@ def prepare_augmented_dataset(original_data_dir, output_dir,
 
     original_data_dir = Path(original_data_dir)
     output_dir = Path(output_dir)
+    if output_dir.resolve() == original_data_dir.resolve():
+        raise ValueError("Augmented output must differ from the original data directory")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     original_data = np.load(original_data_dir / "data.npy")
     original_labels = np.load(original_data_dir / "labels.npy")
+    if (original_data_dir / "is_original.npy").exists():
+        raise ValueError("Use the original dataset as input to augmentation")
+    groups_file = original_data_dir / "groups.npy"
+    if not groups_file.is_file():
+        raise ValueError(f"{groups_file} is missing; regenerate the original data first")
+    groups = np.load(groups_file)
+    if groups.shape != (len(original_data),) or groups.dtype.kind != "U" or np.any(groups == ""):
+        raise ValueError("Expected a pedestrian group for every original sample")
     in_channels = original_data.shape[1]
 
     n_classes_orig = int(original_labels.max()) + 1
@@ -539,6 +555,7 @@ def prepare_augmented_dataset(original_data_dir, output_dir,
 
     augmented_data = [original_data]
     augmented_labels = [original_labels]
+    augmented_groups = [groups]
 
     def _match_channels(ext_data):
         if ext_data is None or ext_data.shape[1] == in_channels:
@@ -556,6 +573,7 @@ def prepare_augmented_dataset(original_data_dir, output_dir,
         if ext_data is not None and len(ext_data) > 0:
             augmented_data.append(_match_channels(ext_data))
             augmented_labels.append(ext_labels)
+            augmented_groups.append(np.full(len(ext_labels), "", dtype=str))
             print(f"  Added {len(ext_data)} NTU60 samples")
     if kinetics_dir:
         print(f"\nLoading Kinetics from {kinetics_dir}...")
@@ -563,6 +581,7 @@ def prepare_augmented_dataset(original_data_dir, output_dir,
         if ext_data is not None and len(ext_data) > 0:
             augmented_data.append(_match_channels(ext_data))
             augmented_labels.append(ext_labels)
+            augmented_groups.append(np.full(len(ext_labels), "", dtype=str))
             print(f"  Added {len(ext_data)} Kinetics samples")
     if ucf101_dir:
         print(f"\nLoading UCF101 from {ucf101_dir}...")
@@ -570,6 +589,7 @@ def prepare_augmented_dataset(original_data_dir, output_dir,
         if ext_data is not None and len(ext_data) > 0:
             augmented_data.append(_match_channels(ext_data))
             augmented_labels.append(ext_labels)
+            augmented_groups.append(np.full(len(ext_labels), "", dtype=str))
             print(f"  Added {len(ext_data)} UCF101 samples")
 
     if use_synthetic:
@@ -583,10 +603,11 @@ def prepare_augmented_dataset(original_data_dir, output_dir,
             ("Talking", synthetic_talking, generate_synthetic_talking_data),
         ]:
             if n > 0:
-                d, l = gen(base_data, num_samples=n)
+                d, l, sources = gen(base_data, num_samples=n, return_sources=True)
                 if d is not None:
                     augmented_data.append(d)
                     augmented_labels.append(l)
+                    augmented_groups.append(groups[sources])
                     print(f"  Added {len(d)} synthetic {name}")
 
     final_data = np.concatenate(augmented_data, axis=0)
@@ -597,6 +618,8 @@ def prepare_augmented_dataset(original_data_dir, output_dir,
 
     np.save(output_dir / "data.npy", final_data)
     np.save(output_dir / "labels.npy", final_labels)
+    np.save(output_dir / "groups.npy", np.concatenate(augmented_groups)[indices])
+    np.save(output_dir / "is_original.npy", indices < len(original_data))
     with open(output_dir / "class_names.txt", "w") as f:
         f.write("\n".join(BEHAVIOR_CLASS_NAMES))
 

@@ -6,7 +6,7 @@ Uses transfer learning: loads a trained model and fine-tunes on augmented data.
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import Dataset, DataLoader, ConcatDataset, random_split
+from torch.utils.data import Dataset, DataLoader
 import numpy as np
 import argparse
 import csv
@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from gcn_training.dataset_split import split_dataset
 from gcn_training.class_labels import resolve_num_classes
 from gcn_models.stgcn import EnhancedSTGCN
 from gcn_models.ctrgcn import EnhancedCTRGCN
@@ -165,15 +166,16 @@ def main():
     print(f"Original samples: {len(original_dataset)}")
     print(f"Augmented samples: {len(augmented_dataset)}")
     
-    # Combine datasets
-    combined_dataset = ConcatDataset([original_dataset, augmented_dataset])
-    print(f"Combined samples: {len(combined_dataset)}")
-    
-    # Split
-    train_size = int(0.8 * len(combined_dataset))
-    val_size = len(combined_dataset) - train_size
-    train_dataset, val_dataset = random_split(combined_dataset, [train_size, val_size])
-    
+    augmented_dir = Path(args.augmented_data_dir)
+    if not (augmented_dir / "is_original.npy").is_file():
+        raise ValueError("Regenerate the augmented dataset with sample provenance")
+    checkpoint = torch.load(args.pretrained_path, map_location="cpu")
+    split = checkpoint.get("pedestrian_split")
+    if split is None:
+        raise ValueError("Retrain the base model with pedestrian groups before fine-tuning")
+    _, val_dataset, _ = split_dataset(original_dataset, Path(args.original_data_dir), split=split)
+    train_dataset, _, _ = split_dataset(augmented_dataset, augmented_dir, split=split)
+
     train_loader = DataLoader(train_dataset, batch_size=args.batch_size, 
                               shuffle=True, num_workers=2, pin_memory=True)
     val_loader = DataLoader(val_dataset, batch_size=args.batch_size, 
@@ -232,10 +234,7 @@ def main():
     
     # Load pretrained weights
     print(f"\nLoading pretrained weights from {args.pretrained_path}...")
-    if not Path(args.pretrained_path).exists():
-        raise FileNotFoundError(f"Pretrained checkpoint not found: {args.pretrained_path}")
     
-    checkpoint = torch.load(args.pretrained_path, map_location=device)
     
     # Handle different checkpoint formats
     if 'model_state_dict' in checkpoint:
@@ -269,9 +268,10 @@ def main():
             param.requires_grad_(False)
 
     # Calculate class weights
+    all_labels = augmented_dataset.labels[train_dataset.indices]
     class_counts = np.bincount(all_labels, minlength=num_classes)
     total_samples = len(all_labels)
-    class_weights = total_samples / (len(class_counts) * class_counts + 1e-6)
+    class_weights = total_samples / (len(class_counts) * np.maximum(class_counts, 1))
     class_weights = torch.FloatTensor(class_weights).to(device)
     
     print(f"\nClass distribution: {dict(zip(range(len(class_counts)), class_counts))}")
@@ -336,6 +336,7 @@ def main():
             torch.save({
                 'epoch': epoch,
                 'model_state_dict': model.state_dict(),
+                'pedestrian_split': split,
                 'optimizer_state_dict': optimizer.state_dict(),
                 'val_acc': val_acc,
                 'history': history,
@@ -349,6 +350,7 @@ def main():
     torch.save({
         'epoch': args.epochs,
         'model_state_dict': model.state_dict(),
+        'pedestrian_split': split,
         'optimizer_state_dict': optimizer.state_dict(),
         'val_acc': val_acc,
         'history': history,
