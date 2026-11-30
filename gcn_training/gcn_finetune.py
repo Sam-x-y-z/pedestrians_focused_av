@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from gcn_training.class_labels import resolve_num_classes
 from gcn_models.stgcn import EnhancedSTGCN
 from gcn_models.ctrgcn import EnhancedCTRGCN
 from gcn_models.ctrgcn_motion import EnhancedCTRGCN_Motion
@@ -39,7 +40,7 @@ class GCNPedestrianDataset(Dataset):
         return len(self.data)
     
     def __getitem__(self, idx):
-        return torch.from_numpy(self.data[idx]).float(), self.labels[idx]
+        return torch.from_numpy(self.data[idx]).float(), int(self.labels[idx])
 
 # -----------------------------
 # Training function
@@ -170,13 +171,10 @@ def main():
     num_joints = sample_data.shape[-1]
     in_channels = sample_data.shape[0]
     
-    # Detect number of classes from labels
-    all_labels_temp = []
-    for dataset in [original_dataset, augmented_dataset]:
-        all_labels_temp.extend([dataset[i][1] for i in range(len(dataset))])
-    num_classes = len(np.unique(all_labels_temp))
-    print(f"\nDetected {num_classes} classes from data")
-    
+    all_labels = np.concatenate([original_dataset.labels, augmented_dataset.labels])
+    num_classes = resolve_num_classes(all_labels, args.num_classes)
+    print(f"\nNumber of classes: {num_classes}")
+
     # Create model
     print(f"\nCreating {args.model.upper()} model...")
     print(f"  Input channels: {in_channels}, Joints: {num_joints}, Classes: {num_classes}")
@@ -259,10 +257,7 @@ def main():
         print("Only classifier will be trained")
     
     # Calculate class weights
-    all_labels = []
-    for dataset in [original_dataset, augmented_dataset]:
-        all_labels.extend([dataset[i][1] for i in range(len(dataset))])
-    class_counts = np.bincount(all_labels)
+    class_counts = np.bincount(all_labels, minlength=num_classes)
     total_samples = len(all_labels)
     class_weights = total_samples / (len(class_counts) * class_counts + 1e-6)
     class_weights = torch.FloatTensor(class_weights).to(device)
