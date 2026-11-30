@@ -14,14 +14,14 @@ except ImportError:
     HAS_HYPERFORMER = False
     print("Warning: Hyperformer model not found. SHT model will not work.")
 
-from torchlight.utils import import_class
+
 
 # ----------------------------
 # Custom Hyperformer Loader
 # ----------------------------
 
 class Hyperformer12Joints(nn.Module):
-    def __init__(self, base_model: Hyperformer, num_joints: int = 12):
+    def __init__(self, base_model: "Hyperformer", num_joints: int = 12):
         super().__init__()
         self.model = base_model
 

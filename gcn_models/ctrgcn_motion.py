@@ -1,8 +1,8 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from graphs.custom_coco_graph import adjacency_matrix, get_num_node
-from models.ctrgcn import EnhancedCTRGCN  # use our enhanced version
+from gcn_models.skeleton_graph import adjacency_matrix, get_num_node
+from gcn_models.ctrgcn import EnhancedCTRGCN  # use our enhanced version
 
 # --------------------------
 # CTR-GCN with Motion Stream (Enhanced)

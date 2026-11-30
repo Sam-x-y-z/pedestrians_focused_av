@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
-from graphs.custom_coco_graph import adjacency_matrix, get_num_node
+from gcn_models.skeleton_graph import adjacency_matrix, get_num_node
 
 # --------------------------
 # CTR Graph Convolution Layer

@@ -34,7 +34,7 @@ python models/test_pretrained.py --model ctrgcn --weights pretrained_weights/CTR
 
 ### 3. Use in Your Code
 ```python
-from models.ctrgcn import EnhancedCTRGCN
+from gcn_models.ctrgcn import EnhancedCTRGCN
 
 # Load with pretrained weights
 model = EnhancedCTRGCN(
@@ -242,7 +242,7 @@ models/
 
 ### Basic Usage
 ```python
-from models.ctrgcn import EnhancedCTRGCN
+from gcn_models.ctrgcn import EnhancedCTRGCN
 
 model = EnhancedCTRGCN(
     in_channels=2,        # (x, y) coordinates
@@ -254,7 +254,7 @@ model = EnhancedCTRGCN(
 
 ### With Motion Stream
 ```python
-from models.ctrgcn_motion import EnhancedCTRGCN_Motion
+from gcn_models.ctrgcn_motion import EnhancedCTRGCN_Motion
 
 model = EnhancedCTRGCN_Motion(
     in_channels=2,
@@ -267,8 +267,8 @@ model = EnhancedCTRGCN_Motion(
 
 ### Custom Graph
 ```python
-from graphs.custom_coco_graph import adjacency_matrix
-from models.ctrgcn import EnhancedCTRGCN
+from gcn_models.skeleton_graph import adjacency_matrix
+from gcn_models.ctrgcn import EnhancedCTRGCN
 
 A = adjacency_matrix()  # Your custom 17-keypoint graph
 model = EnhancedCTRGCN(

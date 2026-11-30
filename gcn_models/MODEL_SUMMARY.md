@@ -41,7 +41,7 @@ Files: ntu60_xsub_ctrgcn.pt, ntu60_xview_ctrgcn.pt
 
 **Code Usage**:
 ```python
-from models.ctrgcn import EnhancedCTRGCN
+from gcn_models.ctrgcn import EnhancedCTRGCN
 model = EnhancedCTRGCN(
     in_channels=2,
     num_joints=17,
@@ -72,7 +72,7 @@ Use the same checkpoint for both branches initially
 
 **Code Usage**:
 ```python
-from models.ctrgcn_motion import EnhancedCTRGCN_Motion
+from gcn_models.ctrgcn_motion import EnhancedCTRGCN_Motion
 model = EnhancedCTRGCN_Motion(
     in_channels=2,
     num_joints=17,
@@ -113,7 +113,7 @@ Files:
 **Code Usage**:
 ```python
 from model.hyperformer import Hyperformer
-from models.sht import load_pretrained
+from gcn_models.sht import load_pretrained
 
 model = Hyperformer(
     num_class=10,
@@ -151,7 +151,7 @@ wget https://download.openmmlab.com/mmaction/skeleton/stgcn/stgcn_80e_ntu60_xsub
 
 **Code Usage**:
 ```python
-from models.stgcn import EnhancedSTGCN
+from gcn_models.stgcn import EnhancedSTGCN
 model = EnhancedSTGCN(
     in_channels=2,
     num_joints=17,
@@ -184,7 +184,7 @@ Options:
 
 **Code Usage**:
 ```python
-from models.tegcn import TE_GCN
+from gcn_models.tegcn import TE_GCN
 
 # Option 1: Train from scratch
 model = TE_GCN(
